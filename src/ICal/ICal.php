@@ -1292,7 +1292,7 @@ class ICal
         $dateArray = $event["{$key}_array"];
 
         if ($key === 'DURATION') {
-            $dateTime = $this->parseDuration($event['DTSTART_array'][3], $dateArray[2]);
+            $dateTime = $this->parseDuration($event['DTSTART'], $dateArray[2]);
 
             if ($dateTime instanceof \DateTime === false) {
                 trigger_error("ICal::iCalDateWithTimeZone: Invalid date passed ({$event['DTSTART']})", E_USER_NOTICE);
@@ -2529,7 +2529,7 @@ class ICal
      */
     protected function parseDuration($date, $duration)
     {
-        $dateTime = $this->iCalDateToDateTime($date);
+        $dateTime = date_create($date);
 
         if ($dateTime === false) {
             return false;
@@ -2538,9 +2538,9 @@ class ICal
         $dateTime->modify("{$duration->y} year");
         $dateTime->modify("{$duration->m} month");
         $dateTime->modify("{$duration->d} day");
-
-        // Days keep the local time, but hours, minutes and seconds are exact across a clock change
-        $dateTime->setTimestamp($dateTime->getTimestamp() + $duration->h * 3600 + $duration->i * 60 + $duration->s);
+        $dateTime->modify("{$duration->h} hour");
+        $dateTime->modify("{$duration->i} minute");
+        $dateTime->modify("{$duration->s} second");
 
         return $dateTime;
     }
