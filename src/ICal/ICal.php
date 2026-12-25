@@ -1591,6 +1591,13 @@ class ICal
                                 $wkstTransition = array_search($rrules['WKST'], array_keys($this->weekdays), true);
                             }
 
+                            // Days on or before the initial weekday are moved into the next ISO week
+                            // below, so when the week starts on or before the initial weekday, the
+                            // next week starts in that next ISO week too.
+                            if ($wkstTransition < $initialDayOfWeek) {
+                                $wkstTransition += 7;
+                            }
+
                             $matchingDays = array_map(
                                 function ($weekday) use ($initialDayOfWeek, $wkstTransition, $interval) {
                                     $day = array_search($weekday, array_keys($this->weekdays), true);
@@ -1881,6 +1888,8 @@ class ICal
             }
         }
 
+        // A positive and a negative index can resolve to the same value
+        $matching = array_unique($matching, SORT_NUMERIC);
         sort($matching);
 
         return $matching;
@@ -1949,7 +1958,8 @@ class ICal
             }
         }
 
-        // Sort into ascending order
+        // Remove duplicates (e.g. `1FR` and `-5FR` can be the same day) and sort into ascending order
+        $matchingDays = array_unique($matchingDays);
         sort($matchingDays);
 
         return $matchingDays;
@@ -2033,7 +2043,8 @@ class ICal
             }
         }
 
-        // Sort into ascending order
+        // Remove duplicates (e.g. `1FR` and `-5FR` can be the same day) and sort into ascending order
+        $matchingDays = array_unique($matchingDays);
         sort($matchingDays);
 
         return $matchingDays;
