@@ -700,6 +700,438 @@ class RecurrencesTest extends TestCase
         );
     }
 
+    public function testWeeklyWithIntervalAndWeekStartBeforeTheStartDay()
+    {
+        // The week starts on Tuesday, so Wednesday 4th January 2023 is in the week of Tuesday 3rd to Monday 9th
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230104T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230107T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230109T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230121T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230123T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230104T100000',
+                'DTEND:20230104T110000',
+                'RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=SA,MO;WKST=TU;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+    }
+
+    public function testMonthlyDayMatchedTwiceIsOneEvent()
+    {
+        // 16 and -16 are the same day in a month of 31 days
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230216T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230316T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230415T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230416T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230516T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230216T100000',
+                'DTEND:20230216T110000',
+                'RRULE:FREQ=MONTHLY;BYMONTHDAY=16,-16;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+
+        // 1FR and -5FR are the same day in a month with five Fridays
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230303T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230407T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230505T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230602T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230707T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230303T100000',
+                'DTEND:20230303T110000',
+                'RRULE:FREQ=MONTHLY;BYDAY=1FR,-5FR;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+    }
+
+    public function testMonthlyBySetPosInAnyOrder()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230102T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230131T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230201T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230228T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230301T100000', 'message' => '5th event: '),
+            array('index' => 5, 'dateString' => '20230331T100000', 'message' => '6th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230102T100000',
+                'DTEND:20230102T110000',
+                'RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1,1;COUNT=6',
+            ),
+            6,
+            $checks
+        );
+    }
+
+    public function testMonthlyBySetPosMatchingTheSameDayTwice()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230123T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230130T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230227T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230327T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230424T100000', 'message' => '5th event: '),
+            array('index' => 5, 'dateString' => '20230522T100000', 'message' => '6th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230123T100000',
+                'DTEND:20230123T110000',
+                'RRULE:FREQ=MONTHLY;BYDAY=MO;BYSETPOS=4,-1;COUNT=6',
+            ),
+            6,
+            $checks
+        );
+    }
+
+    public function testMonthlyBySetPosWithByDayAndByMonthDay()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230113T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20230217T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230317T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230414T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20230513T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230113T100000',
+                'DTEND:20230113T110000',
+                'RRULE:FREQ=MONTHLY;BYDAY=FR,SA;BYMONTHDAY=13,14,15,16,17,18,19;BYSETPOS=1;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+    }
+
+    public function testYearlyBySetPosInAnyOrder()
+    {
+        $checks = array(
+            array('index' => 0, 'dateString' => '20230102T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20231225T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20240101T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20241230T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20250106T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20230102T100000',
+                'DTEND:20230102T110000',
+                'RRULE:FREQ=YEARLY;BYDAY=MO;BYSETPOS=-1,1;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+    }
+
+    public function testYearlyByWeekNoAroundNewYear()
+    {
+        // Week 1 of 2019, of 2020 and of 2025 starts in the December before
+        $checks = array(
+            array('index' => 0, 'dateString' => '20180101T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20181231T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20191230T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20210104T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20220103T100000', 'message' => '5th event: '),
+            array('index' => 5, 'dateString' => '20230102T100000', 'message' => '6th event: '),
+            array('index' => 6, 'dateString' => '20240101T100000', 'message' => '7th event: '),
+            array('index' => 7, 'dateString' => '20241230T100000', 'message' => '8th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20180101T100000',
+                'DTEND:20180101T110000',
+                'RRULE:FREQ=YEARLY;BYWEEKNO=1;BYDAY=MO;COUNT=8',
+            ),
+            8,
+            $checks
+        );
+    }
+
+    public function testYearlyByWeekNoOfTheYearBefore()
+    {
+        // The 1st January 2021 is in week 53 of 2020, and the 1st January 2022 in week 52 of 2021
+        $checks = array(
+            array('index' => 0, 'dateString' => '20201231T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20210101T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20211231T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20221230T100000', 'message' => '4th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20201231T100000',
+                'DTEND:20201231T110000',
+                'RRULE:FREQ=YEARLY;BYWEEKNO=-1;BYDAY=FR;COUNT=4',
+            ),
+            4,
+            $checks
+        );
+    }
+
+    public function testYearlyByWeekNoWithWeekStart()
+    {
+        // With weeks that start on a Sunday, the first one of 2021 starts on the 3rd January
+        $checks = array(
+            array('index' => 0, 'dateString' => '20210103T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20220102T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20230101T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20231231T100000', 'message' => '4th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20210103T100000',
+                'DTEND:20210103T110000',
+                'RRULE:FREQ=YEARLY;WKST=SU;BYWEEKNO=1;BYDAY=SU;COUNT=4',
+            ),
+            4,
+            $checks
+        );
+    }
+
+    public function testYearlyByMonthAndByWeekNo()
+    {
+        // Only the days of week 9 in March
+        $checks = array(
+            array('index' => 0, 'dateString' => '20210301T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20210307T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20220306T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230305T100000', 'message' => '4th event: '),
+            array('index' => 4, 'dateString' => '20240303T100000', 'message' => '5th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20210301T100000',
+                'DTEND:20210301T110000',
+                'RRULE:FREQ=YEARLY;BYMONTH=3;BYWEEKNO=9;BYDAY=MO,SU;COUNT=5',
+            ),
+            5,
+            $checks
+        );
+    }
+
+    public function testYearlyByMonthAndByYearDay()
+    {
+        // The first and the last day of the year
+        $checks = array(
+            array('index' => 0, 'dateString' => '20211231T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20220101T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20221231T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230101T100000', 'message' => '4th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20211231T100000',
+                'DTEND:20211231T110000',
+                'RRULE:FREQ=YEARLY;BYMONTH=1,12;BYYEARDAY=1,-1;COUNT=4',
+            ),
+            4,
+            $checks
+        );
+    }
+
+    public function testYearlyByYearDayAndByMonthDay()
+    {
+        // Day 60 is the 29th February in leap years, and the 1st March in other years
+        $checks = array(
+            array('index' => 0, 'dateString' => '20190301T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20210301T100000', 'message' => '2nd event: '),
+            array('index' => 2, 'dateString' => '20220301T100000', 'message' => '3rd event: '),
+            array('index' => 3, 'dateString' => '20230301T100000', 'message' => '4th event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20190301T100000',
+                'DTEND:20190301T110000',
+                'RRULE:FREQ=YEARLY;BYYEARDAY=60;BYMONTHDAY=1;COUNT=4',
+            ),
+            4,
+            $checks
+        );
+    }
+
+    public function testYearlyByMonthWithoutAFifthWeekday()
+    {
+        // September 2021 and 2022 have five Thursdays, September 2023 and 2024 have four
+        $checks = array(
+            array('index' => 0, 'dateString' => '20210930T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20220929T100000', 'message' => '2nd event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20210930T100000',
+                'DTEND:20210930T110000',
+                'RRULE:FREQ=YEARLY;BYMONTH=9;BYDAY=5TH;UNTIL=20241231T100000',
+            ),
+            2,
+            $checks
+        );
+    }
+
+    public function testYearlyWithoutAFiftyThirdWeekday()
+    {
+        // Few years have 53 Mondays
+        $checks = array(
+            array('index' => 0, 'dateString' => '20181231T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20241230T100000', 'message' => '2nd event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20181231T100000',
+                'DTEND:20181231T110000',
+                'RRULE:FREQ=YEARLY;BYDAY=53MO;UNTIL=20250101T100000',
+            ),
+            2,
+            $checks
+        );
+    }
+
+    public function testYearlyByMonthAndByDayAndByMonthDay()
+    {
+        // The last Tuesday of August, if it is the 31st
+        $checks = array(
+            array('index' => 0, 'dateString' => '20200825T100000', 'message' => '1st event: '),
+            array('index' => 1, 'dateString' => '20210831T100000', 'message' => '2nd event: '),
+        );
+        $this->assertVEVENT(
+            'UTC',
+            array(
+                'DTSTART:20200825T100000',
+                'DTEND:20200825T110000',
+                'RRULE:FREQ=YEARLY;BYMONTH=8;BYDAY=-1TU;BYMONTHDAY=31;UNTIL=20241231T100000',
+            ),
+            2,
+            $checks
+        );
+    }
+
+    public function testOutlookMidnightRecurrenceIdSuppressesOriginal()
+    {
+        $ical = new ICal(false, $this->getOptions('UTC'));
+        $ical->initString(implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:outlook-issue-344',
+            'SUMMARY:Original event',
+            'DTSTART;TZID=W. Europe Standard Time:20240106T110000',
+            'DTEND;TZID=W. Europe Standard Time:20240106T154500',
+            'RRULE:FREQ=WEEKLY;UNTIL=20251227T100000Z;INTERVAL=1;BYDAY=SA;WKST=MO',
+            'END:VEVENT',
+            'BEGIN:VEVENT',
+            'UID:outlook-issue-344',
+            'SUMMARY:Recurrent event',
+            'DTSTART;TZID=W. Europe Standard Time:20250104T110000',
+            'DTEND;TZID=W. Europe Standard Time:20250104T154500',
+            'RECURRENCE-ID;TZID=W. Europe Standard Time:20250104T000000',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        )));
+
+        $events = $ical->eventsFromRange('2025-01-01 00:00:00', '2025-01-10 23:59:59');
+
+        $this->assertCount(1, $events);
+        $this->assertSame('Recurrent event', $events[0]->summary);
+        $this->assertSame('20250104T000000', $events[0]->recurrence_id);
+    }
+
+    public function testMidnightAndDateOnlyRecurrenceIdOverrides()
+    {
+        $cases = array(
+            array('RECURRENCE-ID;TZID=W. Europe Standard Time:20240106T000000', '20240106T140000', 3, array('20240106T140000', '20240113T110000', '20240120T110000')),
+            array('RECURRENCE-ID;VALUE=DATE:20240113', '20240113T140000', 3, array('20240106T110000', '20240113T140000', '20240120T110000')),
+            array('RECURRENCE-ID;TZID=W. Europe Standard Time:20240113T150000', '20240113T160000', 4, array('20240106T110000', '20240113T110000', '20240113T160000', '20240120T110000')),
+        );
+
+        foreach ($cases as $case) {
+            $ical = new ICal(false, $this->getOptions('UTC'));
+            $ical->initString(implode(PHP_EOL, array(
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'BEGIN:VEVENT',
+                'UID:recurrence-date-override',
+                'SUMMARY:Master',
+                'DTSTART;TZID=W. Europe Standard Time:20240106T110000',
+                'DTEND;TZID=W. Europe Standard Time:20240106T120000',
+                'RRULE:FREQ=WEEKLY;COUNT=3',
+                'END:VEVENT',
+                'BEGIN:VEVENT',
+                'UID:recurrence-date-override',
+                'SUMMARY:Override',
+                'DTSTART;TZID=W. Europe Standard Time:' . $case[1],
+                'DURATION:PT1H',
+                $case[0],
+                'END:VEVENT',
+                'END:VCALENDAR',
+            )));
+
+            $starts = array_map(function ($event) {
+                return $event->dtstart;
+            }, $ical->sortEventsWithOrder($ical->events()));
+
+            $this->assertSame($case[3], $starts);
+            $this->assertSame($case[2], $ical->eventCount);
+        }
+    }
+
+    public function testExactRecurrenceIdDoesNotAlsoSuppressByDate()
+    {
+        $ical = new ICal(false, $this->getOptions('UTC'));
+        $ical->initString(implode(PHP_EOL, array(
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'BEGIN:VEVENT',
+            'UID:exact-override',
+            'DTSTART;TZID=America/New_York:20240112T190000',
+            'RRULE:FREQ=DAILY;COUNT=4',
+            'END:VEVENT',
+            'BEGIN:VEVENT',
+            'UID:exact-override',
+            'DTSTART;TZID=America/New_York:20240113T210000',
+            'RECURRENCE-ID;TZID=UTC:20240114T000000',
+            'END:VEVENT',
+            'END:VCALENDAR',
+        )));
+
+        $starts = array_map(function ($event) {
+            return $event->dtstart;
+        }, $ical->sortEventsWithOrder($ical->events()));
+
+        $this->assertSame(array('20240112T190000', '20240113T210000', '20240114T190000', '20240115T190000'), $starts);
+    }
+
     public function assertVEVENT($defaultTimeZone, $veventParts, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);
