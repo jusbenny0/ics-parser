@@ -1218,13 +1218,14 @@ class ICal
     }
 
     /**
-     * Returns a `DateTime` object from an iCal date time format
+     * Returns a `DateTime` or `DateTimeImmutable` object from an iCal date time format
      *
-     * @param  string $icalDate
-     * @return \DateTime|false
+     * @param  string  $icalDate
+     * @param  boolean $immutable
+     * @return ($immutable is true ? \DateTimeImmutable|false : \DateTime|false)
      * @throws \Exception
      */
-    public function iCalDateToDateTime($icalDate)
+    public function iCalDateToDateTime($icalDate, $immutable = false)
     {
         /**
          * iCal times may be in 3 formats, (https://www.kanzaki.com/docs/ical/dateTime.html)
@@ -1269,6 +1270,10 @@ class ICal
         if (isset($date[3]) && $date[3] !== '') {
             $dateBasic  .= "T{$date[3]}";
             $dateFormat .= '\THis';
+        }
+
+        if ($immutable) {
+            return \DateTimeImmutable::createFromFormat($dateFormat, $dateBasic, $dateTimeZone);
         }
 
         return \DateTime::createFromFormat($dateFormat, $dateBasic, $dateTimeZone);
@@ -2627,9 +2632,10 @@ class ICal
      *
      * @param  string        $date
      * @param  \DateInterval $duration
-     * @return \DateTime|false
+     * @param  boolean       $immutable
+     * @return ($immutable is true ? \DateTimeImmutable|false : \DateTime|false)
      */
-    protected function parseDuration($date, $duration)
+    protected function parseDuration($date, $duration, $immutable = false)
     {
         $dateTime = $this->iCalDateToDateTime($date);
 
@@ -2643,6 +2649,10 @@ class ICal
 
         // Days keep the local time, but hours, minutes and seconds are exact across a clock change
         $dateTime->setTimestamp($dateTime->getTimestamp() + $duration->h * 3600 + $duration->i * 60 + $duration->s);
+
+        if ($immutable) {
+            return \DateTimeImmutable::createFromMutable($dateTime);
+        }
 
         return $dateTime;
     }
