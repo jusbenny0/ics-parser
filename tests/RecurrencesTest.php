@@ -1135,23 +1135,28 @@ class RecurrencesTest extends TestCase
     /**
      * @dataProvider provideRecurringDurations
      */
-    public function testRecurringDurationAcrossClockChange($veventParts, $expected)
+    public function testRecurringDurationAcrossClockChange($veventParts, $expected, $timeZone = 'America/New_York', $expectedLength = null)
     {
         date_default_timezone_set('UTC');
 
-        $ical = new ICal(false, $this->getOptions('America/New_York'));
+        $ical = new ICal(false, $this->getOptions($timeZone));
         $ical->initString(implode(PHP_EOL, array_merge(
             $this->getIcalHeader(),
-            array('X-WR-TIMEZONE:America/New_York'),
+            array('X-WR-TIMEZONE:' . $timeZone),
             $this->formatIcalEvent($veventParts),
             $this->getIcalFooter()
         )));
 
+        $events = $ical->sortEventsWithOrder($ical->events());
         $actual = array_map(function ($event) {
             return array($event->dtstart_tz, $event->dtend_tz);
-        }, $ical->sortEventsWithOrder($ical->events()));
+        }, $events);
 
         $this->assertSame($expected, $actual);
+
+        if ($expectedLength !== null) {
+            $this->assertSame($expectedLength, $events[1]->dtend_array[2] - $events[1]->dtstart_array[2]);
+        }
     }
 
     public static function provideRecurringDurations()
@@ -1188,6 +1193,25 @@ class RecurrencesTest extends TestCase
                     array('20250309T000000', '20250310T000000'),
                     array('20250310T000000', '20250311T000000'),
                 ),
+            ),
+            // 02:00 to 03:00 happens twice on 26 October, the event starts in the first one
+            'Minutes from the repeated hour' => array(
+                array('DTSTART;TZID=Europe/Prague:20251025T020000', 'DURATION:PT30M', 'RRULE:FREQ=DAILY;COUNT=2'),
+                array(
+                    array('20251025T020000', '20251025T023000'),
+                    array('20251026T020000', '20251026T023000'),
+                ),
+                'Europe/Prague',
+                1800,
+            ),
+            'Hours from the repeated hour' => array(
+                array('DTSTART;TZID=Europe/Prague:20251025T023000', 'DURATION:PT4H', 'RRULE:FREQ=DAILY;COUNT=2'),
+                array(
+                    array('20251025T023000', '20251025T063000'),
+                    array('20251026T023000', '20251026T053000'),
+                ),
+                'Europe/Prague',
+                14400,
             ),
             'EXDATE and UNTIL' => array(
                 array(

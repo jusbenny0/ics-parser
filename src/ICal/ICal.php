@@ -1824,7 +1824,7 @@ class ICal
 
                         if ($dtkey !== 'DTEND') {
                             if (isset($anEvent['DURATION'])) {
-                                $recurringDatetime = $this->parseDuration($anEvent['DTSTART_array'][3], $anEvent['DURATION_array'][2]) ?: $recurringDatetime;
+                                $this->addDuration($recurringDatetime, $anEvent['DURATION_array'][2]);
                             } else {
                                 $recurringDatetime->modify("{$eventLength} seconds");
                             }
@@ -2647,18 +2647,30 @@ class ICal
             return false;
         }
 
-        $dateTime->modify("{$duration->y} year");
-        $dateTime->modify("{$duration->m} month");
-        $dateTime->modify("{$duration->d} day");
-
-        // Days keep the local time, but hours, minutes and seconds are exact across a clock change
-        $dateTime->setTimestamp($dateTime->getTimestamp() + $duration->h * 3600 + $duration->i * 60 + $duration->s);
+        $this->addDuration($dateTime, $duration);
 
         if ($immutable) {
             return \DateTimeImmutable::createFromMutable($dateTime);
         }
 
         return $dateTime;
+    }
+
+    /**
+     * Adds a duration to a `DateTime` object
+     *
+     * @param  \DateTime     $dateTime
+     * @param  \DateInterval $duration
+     * @return void
+     */
+    protected function addDuration(\DateTime $dateTime, \DateInterval $duration)
+    {
+        $dateTime->modify("{$duration->y} year");
+        $dateTime->modify("{$duration->m} month");
+        $dateTime->modify("{$duration->d} day");
+
+        // Days keep the local time, but hours, minutes and seconds are exact across a clock change
+        $dateTime->setTimestamp($dateTime->getTimestamp() + $duration->h * 3600 + $duration->i * 60 + $duration->s);
     }
 
     /**
