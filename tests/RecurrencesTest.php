@@ -1132,6 +1132,78 @@ class RecurrencesTest extends TestCase
         $this->assertSame(array('20240112T190000', '20240113T210000', '20240114T190000', '20240115T190000'), $starts);
     }
 
+    /**
+     * @dataProvider provideRecurringDurations
+     */
+    public function testRecurringDurationAcrossClockChange($veventParts, $expected)
+    {
+        date_default_timezone_set('UTC');
+
+        $ical = new ICal(false, $this->getOptions('America/New_York'));
+        $ical->initString(implode(PHP_EOL, array_merge(
+            $this->getIcalHeader(),
+            array('X-WR-TIMEZONE:America/New_York'),
+            $this->formatIcalEvent($veventParts),
+            $this->getIcalFooter()
+        )));
+
+        $actual = array_map(function ($event) {
+            return array($event->dtstart_tz, $event->dtend_tz);
+        }, $ical->sortEventsWithOrder($ical->events()));
+
+        $this->assertSame($expected, $actual);
+    }
+
+    public static function provideRecurringDurations()
+    {
+        // RFC 5545 3.3.6: a day keeps the local time, hours are exact
+        return array(
+            'Hours across the start of DST' => array(
+                array('DTSTART;TZID=America/New_York:20250308T003000', 'DURATION:PT4H', 'RRULE:FREQ=DAILY;COUNT=3'),
+                array(
+                    array('20250308T003000', '20250308T043000'),
+                    array('20250309T003000', '20250309T053000'),
+                    array('20250310T003000', '20250310T043000'),
+                ),
+            ),
+            'Hours across the end of DST' => array(
+                array('DTSTART;TZID=America/New_York:20251101T003000', 'DURATION:PT4H', 'RRULE:FREQ=DAILY;COUNT=3'),
+                array(
+                    array('20251101T003000', '20251101T043000'),
+                    array('20251102T003000', '20251102T033000'),
+                    array('20251103T003000', '20251103T043000'),
+                ),
+            ),
+            'Day, first event across the start of DST' => array(
+                array('DTSTART;TZID=America/New_York:20250308T120000', 'DURATION:P1D', 'RRULE:FREQ=DAILY;COUNT=3'),
+                array(
+                    array('20250308T120000', '20250309T120000'),
+                    array('20250309T120000', '20250310T120000'),
+                    array('20250310T120000', '20250311T120000'),
+                ),
+            ),
+            'All-day, first event across the start of DST' => array(
+                array('DTSTART;VALUE=DATE:20250309', 'DURATION:P1D', 'RRULE:FREQ=DAILY;COUNT=2'),
+                array(
+                    array('20250309T000000', '20250310T000000'),
+                    array('20250310T000000', '20250311T000000'),
+                ),
+            ),
+            'EXDATE and UNTIL' => array(
+                array(
+                    'DTSTART;TZID=America/New_York:20250307T003000',
+                    'DURATION:PT4H',
+                    'RRULE:FREQ=DAILY;UNTIL=20250309T053000Z',
+                    'EXDATE;TZID=America/New_York:20250308T003000',
+                ),
+                array(
+                    array('20250307T003000', '20250307T043000'),
+                    array('20250309T003000', '20250309T053000'),
+                ),
+            ),
+        );
+    }
+
     public function assertVEVENT($defaultTimeZone, $veventParts, $count, $checks)
     {
         $options = $this->getOptions($defaultTimeZone);

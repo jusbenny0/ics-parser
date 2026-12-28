@@ -1788,13 +1788,9 @@ class ICal
 
             unset($monthDays); // Unset it here as well, so it doesn't bleed into the calculation of the next recurring event.
 
-            // Determine event length
+            // Determine event length (a `DURATION` is applied to each recurrence below)
             $eventLength = 0;
-            if (isset($anEvent['DURATION'])) {
-                $clonedDateTime = clone $initialEventDate;
-                $endDate        = $clonedDateTime->add($anEvent['DURATION_array'][2]);
-                $eventLength    = $endDate->getTimestamp() - $anEvent['DTSTART_array'][2];
-            } elseif (isset($anEvent['DTEND_array'])) {
+            if (isset($anEvent['DTEND_array'])) {
                 $eventLength = $anEvent['DTEND_array'][2] - $anEvent['DTSTART_array'][2];
             }
 
@@ -1827,7 +1823,11 @@ class ICal
                         );
 
                         if ($dtkey !== 'DTEND') {
-                            $recurringDatetime->modify("{$eventLength} seconds");
+                            if (isset($anEvent['DURATION'])) {
+                                $recurringDatetime = $this->parseDuration($anEvent['DTSTART_array'][3], $anEvent['DURATION_array'][2]) ?: $recurringDatetime;
+                            } else {
+                                $recurringDatetime->modify("{$eventLength} seconds");
+                            }
                         }
                     }
 
