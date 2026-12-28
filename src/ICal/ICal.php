@@ -2637,7 +2637,11 @@ class ICal
      */
     protected function parseDuration($date, $duration, $immutable = false)
     {
-        $dateTime = $this->iCalDateToDateTime($date);
+        try {
+            $dateTime = $this->iCalDateToDateTime($date);
+        } catch (\Exception $exception) {
+            return false;
+        }
 
         if ($dateTime === false) {
             return false;
